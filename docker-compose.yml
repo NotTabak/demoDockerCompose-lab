@@ -1,32 +1,30 @@
-version: '3'
 services:
   mysql-db:
     image: mysql:8.0
     container_name: mysql-db
     environment:
-      - MYSQL_ROOT_PASSWORD=rootpassword
-      - MYSQL_DATABASE=mydb
+      MYSQL_DATABASE: demo
+      MYSQL_USER: demo
+      MYSQL_PASSWORD: demo
+      MYSQL_ROOT_PASSWORD: root
     ports:
       - "3306:3306"
-    networks:
-      - my-network
-    volumes:
-      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -proot --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
 
-  spring-boot-app:
+  app:
     build: .
-    container_name: spring-boot-app
+    container_name: demo_app
+    depends_on:
+      mysql-db:
+        condition: service_healthy
     ports:
       - "8080:8080"
     environment:
-      - JAVA_OPTS=
-    depends_on:
-      - mysql-db
-    networks:
-      - my-network
-
-networks:
-  my-network:
-
-volumes:
-  mysql-data:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql-db:3306/demo
+      SPRING_DATASOURCE_USERNAME: demo
+      SPRING_DATASOURCE_PASSWORD: demo
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
